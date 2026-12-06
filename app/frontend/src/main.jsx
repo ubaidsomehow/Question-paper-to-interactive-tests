@@ -190,8 +190,8 @@ function Marks({paperId, scan, pages, onDone}) {
   const [busy, setBusy] = useState(false);
   const [checking, setChecking] = useState(false);
   const progress = useProgress(busy || checking);
-  const [reads, setReads] = useState(() => new Map());
-  const [tokens, setTokens] = useState(null);
+  const [reads, setReads] = useState(() => new Map(Object.entries(scan.ocr?.reads || {})));
+  const [tokens, setTokens] = useState(() => scan.ocr?.tokens || null);
   const [error, setError] = useState('');
   const shown = m => columns === 'two' || m.column === 0;
   const order = marks.filter(shown).sort((a, b) => a.page - b.page || a.column - b.column || a.y - b.y);

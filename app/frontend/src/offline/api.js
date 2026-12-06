@@ -210,14 +210,26 @@ async function readNumbers(id, {marks, strips}) {
   const record = await loadPaper(id);
   if (!record.scan) fail(400, 'Find the question starts first.');
   if (!validMarks(marks, record.scan)) fail(400, 'The marks are not valid.');
-  const pdf = await get('files', `${id}/pdf`) || fail(404, 'The PDF is missing. Please upload it again.');
-  try {
-    const {numbers, tokens} = await readMarkNumbers(pdf, record.scan, marks, Boolean(strips));
-    return {reads: marks.map((m, i) => ({page: m.page, column: m.column, y: m.y, number: numbers[i]})), tokens};
-  } catch (x) {
-    if (x instanceof Failure) throw x;
-    fail(422, `Could not read the numbers: ${x?.message || x}`);
+  const saved = record.scan.ocr || {reads: {}, tokens: null};
+  const key = m => `${m.page}-${m.column}-${m.y}`;
+  const todo = marks.filter(m => !(key(m) in saved.reads)), needStrips = Boolean(strips) && !saved.tokens;
+  if (todo.length || needStrips) {
+    const pdf = await get('files', `${id}/pdf`) || fail(404, 'The PDF is missing. Please upload it again.');
+    try {
+      const {numbers, tokens} = await readMarkNumbers(pdf, record.scan, todo, needStrips);
+      todo.forEach((m, i) => saved.reads[key(m)] = numbers[i]);
+      if (needStrips) saved.tokens = tokens;
+    } catch (x) {
+      if (x instanceof Failure) throw x;
+      fail(422, `Could not read the numbers: ${x?.message || x}`);
+    }
+    // Kept with the paper, so that coming back to it does not read everything again.
+    await locked(async () => {
+      const latest = await loadPaper(id);
+      if (latest.scan) { latest.scan = {...latest.scan, ocr: saved}; await put('papers', latest); }
+    });
   }
+  return {reads: marks.map(m => ({page: m.page, column: m.column, y: m.y, number: saved.reads[key(m)]})), tokens: saved.tokens};
 }
 
 // Cuts a scanned paper at the marks the user has checked.
