@@ -50,6 +50,20 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      # The number you enter becomes the version Android shows in App info.
+      # The version code always rises with it, so each release is a real update.
+      # Without a number (test builds) the default 1.0 stays.
+      - name: Set the app version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [ -z "$VERSION" ]; then echo "No version given; keeping the default."; exit 0; fi
+          CODE=$(echo "$VERSION" | awk -F. '{ printf "%d", ($1+0)*1000000 + ($2+0)*1000 + ($3+0) }')
+          GRADLE=android-app/android/app/build.gradle
+          sed -i "s/versionCode 1$/versionCode $CODE/; s/versionName \"1.0\"/versionName \"$VERSION\"/" "$GRADLE"
+          grep -E "versionCode|versionName" "$GRADLE"
+          grep -q "versionName \"$VERSION\"" "$GRADLE" || { echo "Could not set the version"; exit 1; }
+
       - name: Use the app icon
         run: |
           cp -r android-app/icons/* android-app/android/app/src/main/res/
