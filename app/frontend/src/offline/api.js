@@ -285,7 +285,7 @@ const questionsOf = record => record.result?.questions.length
 export function matchKey(entries, questions) {
   if (!entries.length) {
     fail(422, 'No answer key was found. It can read "Q." and "A." rows under an "Answer Key" heading, '
-      + 'or a list like "1. (2)". Scanned keys are not supported yet.');
+      + 'or a list like "1. (2)" or "Q1 (2)". Scanned keys are not supported yet.');
   }
   if (entries.length !== questions.length) {
     fail(422, `The printed key lists ${entries.length} answers but ${questions.length} questions were extracted, `

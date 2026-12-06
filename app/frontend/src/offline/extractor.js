@@ -377,11 +377,11 @@ export function extractQuestions(pages) {
 
 // ---- answer keys -------------------------------------------------------------
 
-// Lines made only of "12. (3)" pairs, as in a key printed in columns.
+// Lines made only of "12. (3)" or "Q12 (3)" pairs, as in a key printed in columns.
 function listEntries(page) {
   const entries = [];
   for (const line of groupLines(page.words)) {
-    if (!/^(\d{1,3}\s*\.?\s*\*?\s*\([^()]{1,12}\)\s*)+$/.test(line.text.trim())) continue;
+    if (!/^(Q\s*\.?\s*)?(\d{1,3}\s*\.?\s*\*?\s*\([^()]{1,12}\)\s*(Q\s*\.?\s*)?)+$/i.test(line.text.trim())) continue;
     for (const [, number, value] of line.text.matchAll(/(\d{1,3})\s*\.?\s*\*?\s*\(\s*([^()]*?)\s*\)/g)) {
       entries.push({number: Number(number), subject: null, value});
     }
